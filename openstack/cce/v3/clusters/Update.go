@@ -14,11 +14,17 @@ type UpdateOpts struct {
 type UpdateSpec struct {
 	// Cluster description
 	Description string `json:"description,omitempty"`
-	// Custom IAM agency name for the cluster
+	// Custom IAM agency name for the cluster; not described in the reviewed OTC update documentation.
 	AgencyName string `json:"agencyName,omitempty"`
+	// Default node network settings. Changing the security group does not rebind existing nodes.
+	HostNetwork *UpdateHostNetworkSpec `json:"hostNetwork,omitempty"`
 }
 
-// Update allows clusters to update description.
+type UpdateHostNetworkSpec struct {
+	SecurityGroupId string `json:"SecurityGroup,omitempty"`
+}
+
+// Update updates the specified cluster's settings.
 func Update(client *golangsdk.ServiceClient, clusterId string, opts UpdateOpts) (*Clusters, error) {
 	b, err := build.RequestBody(opts, "")
 	if err != nil {
