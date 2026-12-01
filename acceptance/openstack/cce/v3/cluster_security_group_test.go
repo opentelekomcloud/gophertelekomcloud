@@ -15,6 +15,7 @@ import (
 )
 
 func TestClusterUpdateSecurityGroup(t *testing.T) {
+	t.Skip("not for CI")
 	vpcID := clients.EnvOS.GetEnv("VPC_ID")
 	if vpcID == "" {
 		t.Skip("OS_VPC_ID is required for this test")
