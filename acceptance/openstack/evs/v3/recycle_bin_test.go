@@ -1,9 +1,11 @@
 package v3
 
 import (
+	"errors"
 	"os"
 	"testing"
 
+	golangsdk "github.com/opentelekomcloud/gophertelekomcloud"
 	"github.com/opentelekomcloud/gophertelekomcloud/acceptance/clients"
 	"github.com/opentelekomcloud/gophertelekomcloud/acceptance/tools"
 	"github.com/opentelekomcloud/gophertelekomcloud/openstack/common/pointerto"
@@ -17,6 +19,22 @@ func TestEVSv3RecycleBinPolicy(t *testing.T) {
 	policy, err := recyclebin.GetPolicy(client)
 	th.AssertNoErr(t, err)
 	tools.PrintResource(t, policy)
+}
+
+func TestEVSv3RecycleBinGetMissing(t *testing.T) {
+	client, err := clients.NewBlockStorageV3Client()
+	th.AssertNoErr(t, err)
+	_, err = recyclebin.Get(client, "00000000-0000-0000-0000-000000000000")
+	assertMissingVolume(t, err)
+}
+
+func assertMissingVolume(t *testing.T, err error) {
+	t.Helper()
+	var badRequest golangsdk.ErrDefault400
+	var notFound golangsdk.ErrDefault404
+	if !errors.As(err, &badRequest) && !errors.As(err, &notFound) {
+		t.Fatalf("expected a missing-volume response, got %v", err)
+	}
 }
 
 func TestEVSv3RecycleBinPolicyUpdate(t *testing.T) {
