@@ -24,7 +24,7 @@ func TestEVSv3RecycleBinPolicy(t *testing.T) {
 }
 
 func TestEVSv3RecycleBinList(t *testing.T) {
-	if os.Getenv("OS_EVS_RECYCLE_BIN_POLICY_TEST") != "" {
+	if os.Getenv("OS_EVS_RECYCLE_BIN_POLICY_TEST") != "1" {
 		t.Skip("Set OS_EVS_RECYCLE_BIN_POLICY_TEST only in an isolated project to allow project-wide policy writes")
 	}
 	client, err := clients.NewBlockStorageV3Client()
@@ -40,7 +40,7 @@ func TestEVSv3RecycleBinList(t *testing.T) {
 }
 
 func TestEVSv3RecycleBinPolicyUpdate(t *testing.T) {
-	if os.Getenv("OS_EVS_RECYCLE_BIN_POLICY_TEST") != "" {
+	if os.Getenv("OS_EVS_RECYCLE_BIN_POLICY_TEST") != "1" {
 		t.Skip("Set OS_EVS_RECYCLE_BIN_POLICY_TEST only in an isolated project to allow project-wide policy writes")
 	}
 	az := clients.EnvOS.GetEnv("AVAILABILITY_ZONE")
