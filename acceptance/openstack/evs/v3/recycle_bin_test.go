@@ -28,6 +28,19 @@ func TestEVSv3RecycleBinGetMissing(t *testing.T) {
 	assertMissingVolume(t, err)
 }
 
+func TestEVSv3RecycleBinList(t *testing.T) {
+	client, err := clients.NewBlockStorageV3Client()
+	th.AssertNoErr(t, err)
+	volumes, err := recyclebin.List(client, recyclebin.ListOpts{Limit: 1, ServiceType: "EVS"})
+	th.AssertNoErr(t, err)
+	tools.PrintResource(t, volumes)
+	for _, volume := range volumes {
+		got, err := recyclebin.Get(client, volume.ID)
+		th.AssertNoErr(t, err)
+		th.AssertEquals(t, volume.ID, got.ID)
+	}
+}
+
 func assertMissingVolume(t *testing.T, err error) {
 	t.Helper()
 	var badRequest golangsdk.ErrDefault400
