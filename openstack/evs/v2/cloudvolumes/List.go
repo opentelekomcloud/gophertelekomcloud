@@ -57,18 +57,19 @@ type ListOpts struct {
 	// Used in conjunction with limit to return a slice of items.
 	Offset int `q:"offset"`
 	// The ID of the last-seen item.
-	Marker string `q:"marker"`
+	Marker              string `q:"marker"`
+	EnterpriseProjectID string `q:"enterprise_project_id"`
 }
 
 // List returns Volumes optionally limited by the conditions provided in ListOpts.
 func List(client *golangsdk.ServiceClient, opts ListOpts) ([]Volume, error) {
-	q, err := golangsdk.BuildQueryString(&opts)
+	url, err := golangsdk.NewURLBuilder().WithEndpoints("cloudvolumes", "detail").WithQueryParams(&opts).Build()
 	if err != nil {
 		return nil, err
 	}
 	pages, err := pagination.Pager{
 		Client:     client,
-		InitialURL: client.ServiceURL("cloudvolumes", "detail") + q.String(),
+		InitialURL: client.ServiceURL(url.String()),
 		CreatePage: func(r pagination.NewPageResult) pagination.NewPage {
 			return SignatureKeyPage{NewSinglePageBase: pagination.NewSinglePageBase{NewPageResult: r}}
 		},
@@ -128,6 +129,7 @@ type VolumeMetadata struct {
 	//     that is, Virtual Block Device (VBD), which supports only simple SCSI read/write commands.
 	//   If this parameter does not appear, the disk device type is VBD.
 	HwPassthrough string `json:"hw:passthrough"`
+	// The following billing and attachment fields are not described in the reviewed OTC documentation.
 	// Specifies the parameter that describes the disk billing mode in metadata.
 	// If this parameter is specified, the disk is billed on a yearly/monthly basis.
 	// If this parameter is not specified, the disk is billed on a pay-per-use basis.
@@ -205,5 +207,15 @@ type Volume struct {
 	// The date when this volume was created.
 	CreatedAt string `json:"created_at"`
 	// The date when this volume was last updated
-	UpdatedAt string `json:"updated_at"`
+	UpdatedAt           string `json:"updated_at"`
+	EnterpriseProjectID string `json:"enterprise_project_id"`
+	SerialNumber        string `json:"serial_number"`
+	IOPS                *QoS   `json:"iops"`
+	Throughput          *QoS   `json:"throughput"`
+}
+
+type QoS struct {
+	Frozened bool   `json:"frozened"`
+	ID       string `json:"id"`
+	TotalVal int    `json:"total_val"`
 }

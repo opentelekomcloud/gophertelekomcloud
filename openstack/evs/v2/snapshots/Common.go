@@ -17,6 +17,9 @@ type Snapshot struct {
 	Status      string            `json:"status"`
 	Size        int               `json:"size"`
 	Metadata    map[string]string `json:"metadata"`
+	ServiceType string            `json:"service_type"`
+	ProjectID   string            `json:"os-extended-snapshot-attributes:project_id"`
+	Progress    string            `json:"os-extended-snapshot-attributes:progress"`
 }
 
 func (r *Snapshot) UnmarshalJSON(b []byte) error {

@@ -40,8 +40,12 @@ type CreateOpts struct {
 	Metadata map[string]string `json:"metadata,omitempty"`
 	// One or more tag key and value pairs to associate with the volume
 	Tags map[string]string `json:"tags,omitempty"`
-	// the enterprise project id
+	// Enterprise project ID; not described in the reviewed OTC documentation.
 	EnterpriseProjectID string `json:"enterprise_project_id,omitempty"`
+	// IOPS is required for general purpose SSD V2 disks.
+	IOPS int `json:"iops,omitempty"`
+	// Throughput is in MiB/s and is required for general purpose SSD V2 disks.
+	Throughput int `json:"throughput,omitempty"`
 }
 
 // ToVolumeCreateMap assembles a request body based on the contents of a

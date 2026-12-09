@@ -34,9 +34,12 @@ func TestEVSv2List(t *testing.T) {
 	})
 
 	list, err := cloudvolumes.List(client, cloudvolumes.ListOpts{
-		ID: resp.ID,
+		ID:                  resp.ID,
+		EnterpriseProjectID: "all_granted_eps",
 	})
 	th.AssertNoErr(t, err)
+	th.AssertEquals(t, 1, len(list))
+	th.AssertEquals(t, resp.ID, list[0].ID)
 	tools.PrintResource(t, list)
 }
 
@@ -97,10 +100,15 @@ func TestEVSv2SnapshotWorkflow(t *testing.T) {
 	list, err := snapshots.List(client, snapshots.ListOpts{
 		ID:       snapshot.ID,
 		VolumeID: volume.ID,
+		Limit:    1,
+		Offset:   0,
 	})
 	th.AssertNoErr(t, err)
 	th.AssertEquals(t, len(list.Snapshots), 1)
 	th.AssertEquals(t, list.Snapshots[0].ID, snapshot.ID)
+	if list.Count < len(list.Snapshots) {
+		t.Fatalf("snapshot count %d is smaller than the returned page size %d", list.Count, len(list.Snapshots))
+	}
 
 	rollback, err := snapshots.Rollback(client, snapshot.ID, snapshots.RollbackOpts{
 		VolumeID: volume.ID,

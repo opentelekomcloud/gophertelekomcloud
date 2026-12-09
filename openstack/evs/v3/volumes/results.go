@@ -60,7 +60,7 @@ type Volume struct {
 	SnapshotID string `json:"snapshot_id"`
 	// The ID of another block storage volume from which the current volume was created
 	SourceVolID string `json:"source_volid"`
-	// The ID of the back that can be used to create an EVS disk
+	// Backup ID; not described in the reviewed OTC documentation.
 	BackupID string `json:"backup_id"`
 	// Arbitrary key-value pairs defined by the metadata field table.
 	Metadata map[string]string `json:"metadata"`
@@ -80,8 +80,25 @@ type Volume struct {
 	Multiattach bool `json:"multiattach"`
 	// wwn of the volume.
 	WWN string `json:"wwn"`
-	// enterprise project ID bound to the volume
-	EnterpriseProjectID string `json:"enterprise_project_id"`
+	// Enterprise project ID; not described in the reviewed OTC documentation.
+	EnterpriseProjectID     string                 `json:"enterprise_project_id"`
+	IOPS                    *QoS                   `json:"iops"`
+	Throughput              *QoS                   `json:"throughput"`
+	ServiceType             string                 `json:"service_type"`
+	ImageMetadata           map[string]interface{} `json:"volume_image_metadata"`
+	Links                   []Link                 `json:"links"`
+	OsVolTenantAttrTenantID string                 `json:"os-vol-tenant-attr:tenant_id"`
+}
+
+type QoS struct {
+	Frozened bool   `json:"frozened"`
+	ID       string `json:"id"`
+	TotalVal int    `json:"total_val"`
+}
+
+type Link struct {
+	Href string `json:"href"`
+	Rel  string `json:"rel"`
 }
 
 func (r *Volume) UnmarshalJSON(b []byte) error {

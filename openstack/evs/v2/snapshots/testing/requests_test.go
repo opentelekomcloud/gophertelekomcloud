@@ -1,6 +1,9 @@
 package testing
 
 import (
+	"fmt"
+	"net/http"
+	"net/url"
 	"testing"
 	"time"
 
@@ -113,4 +116,56 @@ func TestRollback(t *testing.T) {
 	th.AssertNoErr(t, err)
 
 	th.AssertEquals(t, actual.VolumeID, "5aa119a8-d25b-45a7-8d1b-88e127885635")
+}
+
+func TestListPagination(t *testing.T) {
+	th.SetupHTTP()
+	defer th.TeardownHTTP()
+	th.Mux.HandleFunc("/cloudsnapshots/detail", func(w http.ResponseWriter, r *http.Request) {
+		th.TestMethod(t, r, "GET")
+		th.TestHeader(t, r, "X-Auth-Token", client.TokenID)
+		th.CheckDeepEquals(t, url.Values{
+			"limit": {"1"}, "offset": {"2"}, "name": {"snapshot & one"},
+			"status": {"available"}, "volume_id": {"volume"}, "id": {"snapshot"},
+		}, r.URL.Query())
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = fmt.Fprint(w, `{
+			"count":4,
+			"snapshots_links":[{"href":"https://example.com/cloudsnapshots/detail?offset=3&limit=1","rel":"next"}],
+			"snapshots":[{
+				"id":"snapshot","volume_id":"volume","name":"snapshot & one","status":"available",
+				"created_at":"2020-03-27T15:35:03.000000","updated_at":"2020-03-27T15:55:03.000000",
+				"service_type":"EVS","os-extended-snapshot-attributes:project_id":"project",
+				"os-extended-snapshot-attributes:progress":"100%"
+			}]
+		}`)
+	})
+
+	actual, err := snapshots.List(client.ServiceClient(), snapshots.ListOpts{
+		Limit: 1, Offset: 2, Name: "snapshot & one", Status: "available", VolumeID: "volume", ID: "snapshot",
+	})
+	th.AssertNoErr(t, err)
+	th.AssertEquals(t, 4, actual.Count)
+	th.AssertEquals(t, 1, len(actual.Snapshots))
+	th.CheckDeepEquals(t, []snapshots.Link{{Href: "https://example.com/cloudsnapshots/detail?offset=3&limit=1", Rel: "next"}}, actual.SnapshotsLinks)
+	th.AssertEquals(t, "EVS", actual.Snapshots[0].ServiceType)
+	th.AssertEquals(t, "project", actual.Snapshots[0].ProjectID)
+	th.AssertEquals(t, "100%", actual.Snapshots[0].Progress)
+	th.AssertEquals(t, time.Date(2020, 3, 27, 15, 35, 3, 0, time.UTC), actual.Snapshots[0].CreatedAt)
+	th.AssertEquals(t, time.Date(2020, 3, 27, 15, 55, 3, 0, time.UTC), actual.Snapshots[0].UpdatedAt)
+}
+
+func TestListPaginationZeroValues(t *testing.T) {
+	th.SetupHTTP()
+	defer th.TeardownHTTP()
+	th.Mux.HandleFunc("/cloudsnapshots/detail", func(w http.ResponseWriter, r *http.Request) {
+		th.AssertEquals(t, "", r.URL.RawQuery)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = fmt.Fprint(w, `{"count":0,"snapshots":[],"snapshots_links":null}`)
+	})
+	actual, err := snapshots.List(client.ServiceClient(), snapshots.ListOpts{})
+	th.AssertNoErr(t, err)
+	th.AssertEquals(t, 0, actual.Count)
+	th.AssertEquals(t, 0, len(actual.Snapshots))
+	th.AssertEquals(t, 0, len(actual.SnapshotsLinks))
 }
