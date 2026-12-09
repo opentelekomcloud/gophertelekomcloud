@@ -1,10 +1,12 @@
 package v3
 
 import (
+	"os"
 	"testing"
 
 	"github.com/opentelekomcloud/gophertelekomcloud/acceptance/clients"
 	"github.com/opentelekomcloud/gophertelekomcloud/acceptance/tools"
+	"github.com/opentelekomcloud/gophertelekomcloud/openstack/common/pointerto"
 	"github.com/opentelekomcloud/gophertelekomcloud/openstack/evs/v3/recyclebin"
 	th "github.com/opentelekomcloud/gophertelekomcloud/testhelper"
 )
@@ -15,4 +17,23 @@ func TestEVSv3RecycleBinPolicy(t *testing.T) {
 	policy, err := recyclebin.GetPolicy(client)
 	th.AssertNoErr(t, err)
 	tools.PrintResource(t, policy)
+}
+
+func TestEVSv3RecycleBinPolicyUpdate(t *testing.T) {
+	if os.Getenv("OS_EVS_RECYCLE_BIN_POLICY_TEST") != "1" {
+		t.Skip("Set OS_EVS_RECYCLE_BIN_POLICY_TEST=1 only in an isolated project to allow project-wide policy writes")
+	}
+	client, err := clients.NewBlockStorageV3Client()
+	th.AssertNoErr(t, err)
+	original, err := recyclebin.GetPolicy(client)
+	th.AssertNoErr(t, err)
+	opts := recyclebin.UpdatePolicyOpts{
+		Switch: pointerto.Bool(original.Switch), ThresholdTime: pointerto.Int(original.ThresholdTime), KeepTime: pointerto.Int(original.KeepTime),
+	}
+	updated, err := recyclebin.UpdatePolicy(client, opts)
+	th.AssertNoErr(t, err)
+	th.AssertDeepEquals(t, *original, *updated)
+	got, err := recyclebin.GetPolicy(client)
+	th.AssertNoErr(t, err)
+	th.AssertDeepEquals(t, *original, *got)
 }
