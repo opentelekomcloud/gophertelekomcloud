@@ -28,6 +28,14 @@ func TestEVSv3RecycleBinGetMissing(t *testing.T) {
 	assertMissingVolume(t, err)
 }
 
+func TestEVSv3RecycleBinRecoverMissing(t *testing.T) {
+	client, err := clients.NewBlockStorageV3Client()
+	th.AssertNoErr(t, err)
+	// A synthetic nil UUID cannot identify an existing SDK-created disk.
+	err = recyclebin.Recover(client, "00000000-0000-0000-0000-000000000000")
+	assertMissingVolume(t, err)
+}
+
 func TestEVSv3RecycleBinList(t *testing.T) {
 	client, err := clients.NewBlockStorageV3Client()
 	th.AssertNoErr(t, err)
