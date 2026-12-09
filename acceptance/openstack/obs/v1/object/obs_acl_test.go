@@ -1,4 +1,4 @@
-package bucket
+package object
 
 import (
 	"os"

@@ -13,6 +13,9 @@ type SseKmsHeader struct {
 	isObs      bool
 }
 
+// SseObsHeader defines the SSE-OBS header: objects are encrypted with keys managed by OBS itself
+type SseObsHeader struct{}
+
 // SseCHeader defines the SseC header
 type SseCHeader struct {
 	Encryption string

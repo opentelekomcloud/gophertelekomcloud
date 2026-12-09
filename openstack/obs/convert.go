@@ -560,11 +560,15 @@ func convertDeleteObjectsToXML(input DeleteObjectsInput) (data string, md5 strin
 func parseSseHeader(responseHeaders map[string][]string) (sseHeader ISseHeader) {
 	if ret, ok := responseHeaders[HEADER_SSEC_ENCRYPTION]; ok {
 		sseCHeader := SseCHeader{Encryption: ret[0]}
-		if ret, ok = responseHeaders[HEADER_SSEC_KEY_MD5]; ok {
+		// response header names are lower-cased by cleanHeaderPrefix
+		if ret, ok = responseHeaders[strings.ToLower(HEADER_SSEC_KEY_MD5)]; ok {
 			sseCHeader.KeyMD5 = ret[0]
 		}
 		sseHeader = sseCHeader
 	} else if ret, ok := responseHeaders[HEADER_SSEKMS_ENCRYPTION]; ok {
+		if ret[0] == DEFAULT_SSE_OBS_ENCRYPTION {
+			return SseObsHeader{}
+		}
 		sseKmsHeader := SseKmsHeader{Encryption: ret[0]}
 		if ret, ok = responseHeaders[HEADER_SSEKMS_KEY]; ok {
 			sseKmsHeader.Key = ret[0]
