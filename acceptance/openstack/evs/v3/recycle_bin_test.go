@@ -36,6 +36,14 @@ func TestEVSv3RecycleBinRecoverMissing(t *testing.T) {
 	assertMissingVolume(t, err)
 }
 
+func TestEVSv3RecycleBinDeleteMissing(t *testing.T) {
+	client, err := clients.NewBlockStorageV3Client()
+	th.AssertNoErr(t, err)
+	// Never permanently delete a pre-existing disk to test this endpoint.
+	err = recyclebin.Delete(client, "00000000-0000-0000-0000-000000000000")
+	assertMissingVolume(t, err)
+}
+
 func TestEVSv3RecycleBinList(t *testing.T) {
 	client, err := clients.NewBlockStorageV3Client()
 	th.AssertNoErr(t, err)
