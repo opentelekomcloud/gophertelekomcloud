@@ -29,7 +29,10 @@ func TestUpdatePolicy(t *testing.T) {
 				th.TestMethod(t, r, "PUT")
 				th.TestHeader(t, r, "X-Auth-Token", client.TokenID)
 				th.TestJSONRequest(t, r, tc.body)
-				fmt.Fprint(w, `{"switch":false,"threshold_time":8,"keep_time":1}`)
+				_, err := fmt.Fprint(w, `{"switch":false,"threshold_time":8,"keep_time":1}`)
+				if err != nil {
+					return
+				}
 			})
 			res, err := recyclebin.UpdatePolicy(client.ServiceClient(), tc.opts)
 			th.AssertNoErr(t, err)
@@ -45,7 +48,10 @@ func TestUpdatePolicyErrors(t *testing.T) {
 			defer th.TeardownHTTP()
 			th.Mux.HandleFunc("/recycle-bin-volumes/policy", func(w http.ResponseWriter, r *http.Request) {
 				w.WriteHeader(status)
-				fmt.Fprint(w, `invalid`)
+				_, err := fmt.Fprint(w, `invalid`)
+				if err != nil {
+					return
+				}
 			})
 			if _, err := recyclebin.UpdatePolicy(client.ServiceClient(), recyclebin.UpdatePolicyOpts{}); err == nil {
 				t.Fatal("expected response error")

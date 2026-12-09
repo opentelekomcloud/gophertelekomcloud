@@ -23,9 +23,15 @@ func TestListPagination(t *testing.T) {
 		}
 		switch r.URL.Query().Get("offset") {
 		case "1":
-			fmt.Fprint(w, `{"count":3,"volumes":[{"id":"volume1","name":"first","status":"restorable","multiattach":false,"size":10,"metadata":{},"bootable":"false","tags":{},"volume_image_metadata":{},"pre_deleted_at":"2019-01-15T01:54:30.255000"}]}`)
+			_, err := fmt.Fprint(w, `{"count":3,"volumes":[{"id":"volume1","name":"first","status":"restorable","multiattach":false,"size":10,"metadata":{},"bootable":"false","tags":{},"volume_image_metadata":{},"pre_deleted_at":"2019-01-15T01:54:30.255000"}]}`)
+			if err != nil {
+				return
+			}
 		case "2":
-			fmt.Fprint(w, `{"count":3,"volumes":[{"id":"volume2","multiattach":"false","volume_image_metadata":""}]}`)
+			_, err := fmt.Fprint(w, `{"count":3,"volumes":[{"id":"volume2","multiattach":"false","volume_image_metadata":""}]}`)
+			if err != nil {
+				return
+			}
 		default:
 			t.Errorf("unexpected offset %q", r.URL.Query().Get("offset"))
 			w.WriteHeader(400)
@@ -50,7 +56,10 @@ func TestListEmpty(t *testing.T) {
 	th.Mux.HandleFunc("/recycle-bin-volumes/detail", func(w http.ResponseWriter, r *http.Request) {
 		calls++
 		th.AssertEquals(t, "1000", r.URL.Query().Get("limit"))
-		fmt.Fprint(w, `{"count":0,"volumes":[]}`)
+		_, err := fmt.Fprint(w, `{"count":0,"volumes":[]}`)
+		if err != nil {
+			return
+		}
 	})
 	res, err := recyclebin.List(client.ServiceClient(), recyclebin.ListOpts{})
 	th.AssertNoErr(t, err)
@@ -71,7 +80,10 @@ func TestListErrors(t *testing.T) {
 			defer th.TeardownHTTP()
 			th.Mux.HandleFunc("/recycle-bin-volumes/detail", func(w http.ResponseWriter, r *http.Request) {
 				w.WriteHeader(tc.status)
-				fmt.Fprint(w, tc.body)
+				_, err := fmt.Fprint(w, tc.body)
+				if err != nil {
+					return
+				}
 			})
 			if _, err := recyclebin.List(client.ServiceClient(), recyclebin.ListOpts{}); err == nil {
 				t.Fatal("expected response error")
@@ -88,7 +100,10 @@ func TestListSecondPageError(t *testing.T) {
 			w.WriteHeader(400)
 			return
 		}
-		fmt.Fprint(w, `{"count":2,"volumes":[{"id":"volume"}]}`)
+		_, err := fmt.Fprint(w, `{"count":2,"volumes":[{"id":"volume"}]}`)
+		if err != nil {
+			return
+		}
 	})
 	res, err := recyclebin.List(client.ServiceClient(), recyclebin.ListOpts{Limit: 1})
 	if err == nil || res != nil {

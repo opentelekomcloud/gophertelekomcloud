@@ -18,7 +18,10 @@ func TestGetPolicy(t *testing.T) {
 			th.Mux.HandleFunc("/v3/project-id/recycle-bin-volumes/policy", func(w http.ResponseWriter, r *http.Request) {
 				th.TestMethod(t, r, "GET")
 				th.TestHeader(t, r, "X-Auth-Token", client.TokenID)
-				fmt.Fprintf(w, `{"switch":%t,"threshold_time":7,"keep_time":8}`, enabled)
+				_, err := fmt.Fprintf(w, `{"switch":%t,"threshold_time":7,"keep_time":8}`, enabled)
+				if err != nil {
+					return
+				}
 			})
 			c := client.ServiceClient()
 			c.Endpoint += "v3/project-id/"
@@ -36,7 +39,10 @@ func TestGetPolicyErrors(t *testing.T) {
 			defer th.TeardownHTTP()
 			th.Mux.HandleFunc("/recycle-bin-volumes/policy", func(w http.ResponseWriter, r *http.Request) {
 				w.WriteHeader(status)
-				fmt.Fprint(w, `invalid`)
+				_, err := fmt.Fprint(w, `invalid`)
+				if err != nil {
+					return
+				}
 			})
 			if _, err := recyclebin.GetPolicy(client.ServiceClient()); err == nil {
 				t.Fatal("expected response error")
