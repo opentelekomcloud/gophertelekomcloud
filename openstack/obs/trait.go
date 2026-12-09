@@ -411,6 +411,16 @@ func (header SseKmsHeader) GetKey() string {
 	return header.Key
 }
 
+// GetEncryption returns the SSE-OBS encryption algorithm
+func (header SseObsHeader) GetEncryption() string {
+	return DEFAULT_SSE_OBS_ENCRYPTION
+}
+
+// GetKey returns an empty string: SSE-OBS keys are managed by OBS
+func (header SseObsHeader) GetKey() string {
+	return ""
+}
+
 // GetEncryption gets the Encryption field value from SseCHeader
 func (header SseCHeader) GetEncryption() string {
 	if header.Encryption != "" {
@@ -448,6 +458,8 @@ func setSseHeader(headers map[string][]string, sseHeader ISseHeader, sseCOnly bo
 			if sseKmsHeader.GetKey() != "" {
 				setHeadersNext(headers, HEADER_SSEKMS_KEY_OBS, HEADER_SSEKMS_KEY_AMZ, []string{sseKmsHeader.GetKey()}, isObs)
 			}
+		} else if sseObsHeader, ok := sseHeader.(SseObsHeader); !sseCOnly && ok {
+			setHeaders(headers, HEADER_SSEKMS_ENCRYPTION, []string{sseObsHeader.GetEncryption()}, isObs)
 		}
 	}
 }
