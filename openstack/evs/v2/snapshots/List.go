@@ -6,10 +6,14 @@ import (
 )
 
 type ListOpts struct {
-	Name     string `q:"name"`
-	Status   string `q:"status"`
+	// Name is an existing filter not described in the reviewed OTC documentation.
+	Name   string `q:"name"`
+	Status string `q:"status"`
+	// VolumeID and ID are existing filters not described in the reviewed OTC documentation.
 	VolumeID string `q:"volume_id"`
 	ID       string `q:"id"`
+	Limit    int    `q:"limit"`
+	Offset   int    `q:"offset"`
 }
 
 func List(client *golangsdk.ServiceClient, opts ListOpts) (*ListResponse, error) {
@@ -31,5 +35,12 @@ func List(client *golangsdk.ServiceClient, opts ListOpts) (*ListResponse, error)
 }
 
 type ListResponse struct {
-	Snapshots []Snapshot `json:"snapshots"`
+	Snapshots      []Snapshot `json:"snapshots"`
+	Count          int        `json:"count"`
+	SnapshotsLinks []Link     `json:"snapshots_links"`
+}
+
+type Link struct {
+	Href string `json:"href"`
+	Rel  string `json:"rel"`
 }
