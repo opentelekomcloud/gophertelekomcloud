@@ -2,16 +2,66 @@ package v3
 
 import (
 	"fmt"
+	"os"
 	"testing"
 	"time"
 
 	"github.com/opentelekomcloud/gophertelekomcloud/acceptance/clients"
+	"github.com/opentelekomcloud/gophertelekomcloud/acceptance/tools"
 	"github.com/opentelekomcloud/gophertelekomcloud/openstack"
+	"github.com/opentelekomcloud/gophertelekomcloud/openstack/identity/v3/agency"
 	"github.com/opentelekomcloud/gophertelekomcloud/openstack/identity/v3/credentials"
 	th "github.com/opentelekomcloud/gophertelekomcloud/testhelper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestAgencyLifecycle(t *testing.T) {
+	if os.Getenv("OS_TENANT_ADMIN") == "" {
+		t.Skip("Policy doesn't allow NewIdentityV3AdminClient() to be initialized.")
+	}
+
+	delegatedDomain := os.Getenv("OS_DELEGATED_DOMAIN")
+	domainId := os.Getenv("OS_DOMAIN_ID")
+	if delegatedDomain == "" {
+		t.Skip("DelegatedDomain required to run this test")
+	}
+
+	client, err := clients.NewIdentityV30AdminClient()
+	th.AssertNoErr(t, err)
+
+	agencyName := tools.RandomString("test-acc-gopher-", 5)
+	createOpts := agency.CreateOpts{
+		Name:            agencyName,
+		DomainID:        domainId,
+		DelegatedDomain: delegatedDomain,
+		Description:     "Test Agency",
+		Duration:        "ONEDAY",
+	}
+	createdAgency, err := agency.Create(client, createOpts).Extract()
+	th.AssertNoErr(t, err)
+	th.AssertEquals(t, delegatedDomain, createdAgency.DelegatedDomainID)
+	th.AssertEquals(t, "ONEDAY", createdAgency.Duration)
+	t.Cleanup(func() {
+		th.AssertNoErr(t, agency.Delete(client, createdAgency.ID).ExtractErr())
+	})
+
+	getAgency, err := agency.Get(client, createdAgency.ID).Extract()
+	th.AssertNoErr(t, err)
+	th.AssertEquals(t, agencyName, getAgency.Name)
+	th.AssertEquals(t, delegatedDomain, getAgency.DelegatedDomainID)
+	th.AssertEquals(t, "Test Agency", getAgency.Description)
+
+	updateOpts := agency.UpdateOpts{
+		Description: "Test Agency by Gopher",
+		Duration:    "2",
+	}
+	updatedAgency, err := agency.Update(client, createdAgency.ID, updateOpts).Extract()
+	th.AssertNoErr(t, err)
+	th.AssertEquals(t, "Test Agency by Gopher", updatedAgency.Description)
+	th.AssertEquals(t, "2", updatedAgency.Duration)
+
+}
 
 func TestTemporaryCredential(t *testing.T) {
 	cloud, err := openstack.NewEnv("OS_").Cloud()
