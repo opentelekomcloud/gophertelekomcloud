@@ -2,7 +2,6 @@ package flavors
 
 import (
 	golangsdk "github.com/opentelekomcloud/gophertelekomcloud"
-	"github.com/opentelekomcloud/gophertelekomcloud/pagination"
 )
 
 type Flavor struct {
@@ -43,30 +42,6 @@ type FlavorInfo struct {
 
 	// Specifies the bandwidth
 	Bandwidth int `json:"bandwidth"`
-}
-
-// FlavorPage is the page returned by a pager when traversing over a
-// collection of flavor.
-type FlavorPage struct {
-	pagination.PageWithInfo
-}
-
-// IsEmpty checks whether a FlavorsPage struct is empty.
-func (r FlavorPage) IsEmpty() (bool, error) {
-	is, err := ExtractFlavors(r)
-	return len(is) == 0, err
-}
-
-// ExtractFlavors accepts a Page struct, specifically a FlavorsPage struct,
-// and extracts the elements into a slice of flavor structs. In other words,
-// a generic collection is mapped into a relevant slice.
-func ExtractFlavors(r pagination.Page) ([]Flavor, error) {
-	var s []Flavor
-	err := (r.(FlavorPage)).ExtractIntoSlicePtr(&s, "flavors")
-	if err != nil {
-		return nil, err
-	}
-	return s, nil
 }
 
 type GetResult struct {

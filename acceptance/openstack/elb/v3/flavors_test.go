@@ -13,11 +13,11 @@ func TestFlavorsList(t *testing.T) {
 	th.AssertNoErr(t, err)
 
 	listOpts := flavors.ListOpts{}
-	flavorsPages, err := flavors.List(client, listOpts).AllPages()
+	flavorsList, err := flavors.List(client, listOpts)
 	th.AssertNoErr(t, err)
-
-	flavorsList, err := flavors.ExtractFlavors(flavorsPages)
-	th.AssertNoErr(t, err)
+	if len(flavorsList) == 0 {
+		t.Fatal("no ELB flavors returned")
+	}
 
 	zeroFlavor, err := flavors.Get(client, flavorsList[0].ID).Extract()
 	th.AssertNoErr(t, err)

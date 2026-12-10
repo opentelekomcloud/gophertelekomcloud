@@ -61,7 +61,8 @@ func Create(client *golangsdk.ServiceClient, opts CreateOpts) (*InstanceResponse
 	// POST /v1/{project_id}/premium-waf/instance
 	raw, err := client.Post(client.ServiceURL("premium-waf", "instance"), b,
 		nil, &golangsdk.RequestOpts{
-			OkCodes: []int{201},
+			// Retain the existing 201 response alongside the documented 200.
+			OkCodes: []int{200, 201},
 		})
 	if err != nil {
 		return nil, err

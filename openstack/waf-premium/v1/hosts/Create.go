@@ -29,19 +29,28 @@ type CreateOpts struct {
 	// This ensures that WAF obtains real IP addresses of website
 	// visitors and takes protective actions configured in
 	// protection policies.
-	Proxy *bool `json:"proxy" required:"true"`
+	// Required in dedicated mode; optional in ELB mode.
+	Proxy *bool `json:"proxy,omitempty"`
 	// ID of the policy initially used to the domain name.
 	// It can be obtained by calling the API described in 2.1.1
 	// Querying Protection Policies.
 	PolicyId string `json:"policyid"`
 	// Server configuration in dedicated mode
-	Server []PremiumWafServer `json:"server" required:"true"`
+	Server []PremiumWafServer `json:"server"`
 	// Website name
 	WebTag string `json:"web_tag"`
 	// Description
 	Description string `json:"description"`
 	// Alarm configuration page.
 	BlockPage *BlockPage `json:"block_page,omitempty"`
+	// Set to elb-shared for cloud load balancer access; leave empty for dedicated mode.
+	Mode string `json:"mode,omitempty"`
+	// Required in ELB mode.
+	LoadbalancerId string `json:"loadbalancer_id,omitempty"`
+	// Omit to protect all current and future listeners on the load balancer.
+	ListenerId string `json:"listener_id,omitempty"`
+	// Required in ELB mode: 0 for all listeners, or the selected listener's port.
+	ProtocolPort *int `json:"protocol_port,omitempty"`
 }
 
 type PremiumWafServer struct {
@@ -74,9 +83,23 @@ type PremiumWafServer struct {
 
 // Create will create a new Protected Domain Name on the values in CreateOpts.
 func Create(client *golangsdk.ServiceClient, opts CreateOpts) (*HostResponse, error) {
-	b, err := build.RequestBody(opts, "")
+	b, err := build.RequestBodyMap(opts, "")
 	if err != nil {
 		return nil, err
+	}
+	if opts.Mode == "elb-shared" {
+		if opts.Server == nil {
+			delete(b, "server")
+		}
+		if opts.CertificateId == "" {
+			delete(b, "certificateid")
+		}
+		if opts.CertificateName == "" {
+			delete(b, "certificatename")
+		}
+		if opts.PolicyId == "" {
+			delete(b, "policyid")
+		}
 	}
 
 	// POST /v1/{project_id}/premium-waf/host
@@ -136,6 +159,12 @@ type HostResponse struct {
 	// This parameter is reserved, which will be used to freeze a domain name.
 	// Default: 0
 	Locked int `json:"locked"`
+	// ELB access-mode configuration.
+	LoadbalancerId string   `json:"loadbalancer_id"`
+	ListenerId     string   `json:"listener_id"`
+	ProtocolPort   int      `json:"protocol_port"`
+	Mode           string   `json:"mode"`
+	PoolIds        []string `json:"pool_ids"`
 }
 
 type ServerResponse struct {
