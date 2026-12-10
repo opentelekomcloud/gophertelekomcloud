@@ -18,7 +18,7 @@ type UpdateRuleOpts struct {
 	PolicyDefinitionID   string                     `json:"policy_definition_id,omitempty"`
 	CustomPolicy         *CustomPolicy              `json:"custom_policy,omitempty"`
 	Parameters           map[string]PolicyParameter `json:"parameters,omitempty"`
-	Tags                 []tags.ResourceTag         `json:"tags,omitempty"`
+	Tags                 *[]tags.ResourceTag        `json:"tags,omitempty"`
 }
 
 func UpdateRule(client *golangsdk.ServiceClient, opts UpdateRuleOpts) (*PolicyRule, error) {

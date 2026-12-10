@@ -72,13 +72,8 @@ type PolicyRule struct {
 	PolicyDefinitionID   string                     `json:"policy_definition_id"`
 	CustomPolicy         *CustomPolicy              `json:"custom_policy,omitempty"`
 	Parameters           map[string]PolicyParameter `json:"parameters"`
-	Tags                 []ResourceTag              `json:"tags"`
+	Tags                 []tags.ResourceTag         `json:"tags"`
 	CreatedBy            string                     `json:"created_by"`
 	TargetType           string                     `json:"target_type"`
 	TargetID             string                     `json:"target_id"`
-}
-
-type ResourceTag struct {
-	Key   string `json:"key"`
-	Value string `json:"value"`
 }
