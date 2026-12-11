@@ -8,7 +8,7 @@ import (
 
 type UpdateFuncInstancesOpts struct {
 	FuncUrn        string `json:"-"`
-	MaxInstanceNum int    `json:"max_instance_num,omitempty"`
+	MaxInstanceNum int    `json:"max_instance_num"`
 }
 
 func UpdateMaxInstances(client *golangsdk.ServiceClient, opts UpdateFuncInstancesOpts) (*FuncGraph, error) {

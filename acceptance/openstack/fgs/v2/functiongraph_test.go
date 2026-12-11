@@ -84,6 +84,15 @@ func TestFunctionGraphLifecycle(t *testing.T) {
 	th.AssertNoErr(t, err)
 	th.AssertEquals(t, *updateFuncInstance.StrategyConfig.Concurrency, 200)
 
+	// 0 is a valid limit (no on-demand instances) and must be sent.
+	updateFuncInstance, err = function.UpdateMaxInstances(client,
+		function.UpdateFuncInstancesOpts{
+			FuncUrn:        funcUrn,
+			MaxInstanceNum: 0,
+		})
+	th.AssertNoErr(t, err)
+	th.AssertEquals(t, *updateFuncInstance.StrategyConfig.Concurrency, 0)
+
 	// API not registered
 	// err = function.UpdateStatus(client, funcUrn, "true")
 	// th.AssertNoErr(t, err)
