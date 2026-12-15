@@ -71,3 +71,70 @@ type ClusterGroupCondition struct {
 	Message            string `json:"message"`
 	LastTransitionTime string `json:"lastTransitionTime"`
 }
+
+// Job is the response body of GET /v1/clustergroups/{id}/federations/progress.
+type Job struct {
+	Kind       string     `json:"kind"`
+	APIVersion string     `json:"apiVersion"`
+	Metadata   ObjectMeta `json:"metadata"`
+	Spec       JobSpec    `json:"spec"`
+	Status     JobStatus  `json:"status"`
+}
+
+type JobSpec struct {
+	Type          string            `json:"type"`
+	FederationUID string            `json:"federationUID"`
+	ResourceID    string            `json:"resourceID"`
+	ResourceName  string            `json:"resourceName"`
+	ExtendParam   map[string]string `json:"extendParam"`
+	SubJobs       []Job             `json:"subJobs"`
+}
+
+type JobStatus struct {
+	Phase          string `json:"phase"`
+	Reason         string `json:"reason"`
+	CompletionTime string `json:"completionTime"`
+	StartTime      string `json:"startTime"`
+}
+
+// KubeConfig is the response body of federation kubeconfig endpoints.
+type KubeConfig struct {
+	Kind           string          `json:"kind"`
+	APIVersion     string          `json:"apiVersion"`
+	Clusters       []NamedCluster  `json:"clusters"`
+	Users          []NamedAuthInfo `json:"users"`
+	Contexts       []NamedContext  `json:"contexts"`
+	CurrentContext string          `json:"current-context"`
+}
+
+type NamedCluster struct {
+	Name    string      `json:"name"`
+	Cluster ClusterCert `json:"cluster"`
+}
+
+type ClusterCert struct {
+	Server                   string `json:"server"`
+	CertificateAuthorityData string `json:"certificate-authority-data"`
+	InsecureSkipTLSVerify    bool   `json:"insecure-skip-tls-verify"`
+}
+
+type NamedAuthInfo struct {
+	Name string   `json:"name"`
+	User AuthInfo `json:"user"`
+}
+
+type AuthInfo struct {
+	ClientCertificateData string `json:"client-certificate-data"`
+	ClientKeyData         string `json:"client-key-data"`
+	Token                 string `json:"token"`
+}
+
+type NamedContext struct {
+	Name    string  `json:"name"`
+	Context Context `json:"context"`
+}
+
+type Context struct {
+	Cluster string `json:"cluster"`
+	User    string `json:"user"`
+}

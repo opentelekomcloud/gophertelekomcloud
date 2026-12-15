@@ -1,6 +1,9 @@
 package clusters
 
 import (
+	"errors"
+	"io"
+
 	golangsdk "github.com/opentelekomcloud/gophertelekomcloud"
 	"github.com/opentelekomcloud/gophertelekomcloud/internal/build"
 )
@@ -27,8 +30,12 @@ func Update(client *golangsdk.ServiceClient, id string, opts UpdateOpts) error {
 		return err
 	}
 
-	_, err = client.Put(client.ServiceURL("clusters", id), b, nil, &golangsdk.RequestOpts{
+	raw, err := client.Put(client.ServiceURL("clusters", id), b, nil, &golangsdk.RequestOpts{
 		OkCodes: []int{200},
 	})
-	return err
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(io.Discard, raw.Body)
+	return errors.Join(err, raw.Body.Close())
 }

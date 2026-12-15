@@ -1,8 +1,6 @@
 package clusters
 
 import (
-	"net/http"
-
 	golangsdk "github.com/opentelekomcloud/gophertelekomcloud"
 	"github.com/opentelekomcloud/gophertelekomcloud/internal/build"
 	"github.com/opentelekomcloud/gophertelekomcloud/internal/extract"
@@ -25,17 +23,16 @@ type CreateMetadata struct {
 }
 
 // CreateSpec is the request spec object (Table 4).
-// Note: in the request, provider is a map (e.g. {"CCE":"cce"}), unlike the response.
 type CreateSpec struct {
-	ClusterGroupID string            `json:"clusterGroupID,omitempty"`
-	Category       string            `json:"category" required:"true"`
-	Type           string            `json:"type" required:"true"`
-	Provider       map[string]string `json:"provider" required:"true"`
-	Country        string            `json:"country" required:"true"`
-	City           string            `json:"city,omitempty"`
-	Region         string            `json:"region,omitempty"`
-	ProjectID      string            `json:"projectID,omitempty"`
-	ManageType     string            `json:"manageType" required:"true"`
+	ClusterGroupID string `json:"clusterGroupID,omitempty"`
+	Category       string `json:"category" required:"true"`
+	Type           string `json:"type" required:"true"`
+	Provider       string `json:"provider" required:"true"`
+	Country        string `json:"country" required:"true"`
+	City           string `json:"city,omitempty"`
+	Region         string `json:"region,omitempty"`
+	ProjectID      string `json:"projectID,omitempty"`
+	ManageType     string `json:"manageType" required:"true"`
 }
 
 func Create(client *golangsdk.ServiceClient, opts CreateOpts) (string, error) {
@@ -45,7 +42,7 @@ func Create(client *golangsdk.ServiceClient, opts CreateOpts) (string, error) {
 	}
 
 	raw, err := client.Post(client.ServiceURL("clusters"), b, nil, &golangsdk.RequestOpts{
-		OkCodes: []int{http.StatusCreated}, // 201
+		OkCodes: []int{201},
 	})
 	if err != nil {
 		return "", err

@@ -1,6 +1,9 @@
 package fleets
 
 import (
+	"errors"
+	"io"
+
 	golangsdk "github.com/opentelekomcloud/gophertelekomcloud"
 )
 
@@ -14,8 +17,12 @@ func EnableFederation(client *golangsdk.ServiceClient, id string, opts EnableFed
 		return err
 	}
 
-	_, err = client.Post(client.ServiceURL(url.String()), nil, nil, &golangsdk.RequestOpts{
+	raw, err := client.Post(client.ServiceURL(url.String()), nil, nil, &golangsdk.RequestOpts{
 		OkCodes: []int{201},
 	})
-	return err
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(io.Discard, raw.Body)
+	return errors.Join(err, raw.Body.Close())
 }

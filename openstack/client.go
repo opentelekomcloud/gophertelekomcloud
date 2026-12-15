@@ -1188,8 +1188,7 @@ func NewASMV1(client *golangsdk.ProviderClient, eo golangsdk.EndpointOpts) (*gol
 	return initClientOpts(client, eo, "asmv1")
 }
 
-// defaultUCSRegion is used when EndpointOpts carries no region: UCS is a global
-// control-plane service and is currently deployed only in eu-nl.
+// defaultUCSRegion is used when EndpointOpts carries no region.
 const defaultUCSRegion = "eu-nl"
 
 // NewUCSV1 creates a ServiceClient that may be used to access the UCS service.

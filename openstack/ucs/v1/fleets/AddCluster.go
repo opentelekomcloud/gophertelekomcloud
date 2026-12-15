@@ -1,6 +1,9 @@
 package fleets
 
 import (
+	"errors"
+	"io"
+
 	golangsdk "github.com/opentelekomcloud/gophertelekomcloud"
 	"github.com/opentelekomcloud/gophertelekomcloud/internal/build"
 )
@@ -16,8 +19,12 @@ func AddCluster(client *golangsdk.ServiceClient, clusterID string, opts AddClust
 		return err
 	}
 
-	_, err = client.Post(client.ServiceURL("clusters", clusterID, "join"), b, nil, &golangsdk.RequestOpts{
+	raw, err := client.Post(client.ServiceURL("clusters", clusterID, "join"), b, nil, &golangsdk.RequestOpts{
 		OkCodes: []int{200},
 	})
-	return err
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(io.Discard, raw.Body)
+	return errors.Join(err, raw.Body.Close())
 }

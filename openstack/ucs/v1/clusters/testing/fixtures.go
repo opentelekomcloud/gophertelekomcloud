@@ -12,9 +12,7 @@ const createRequest = `
   "spec": {
     "category": "self",
     "type": "turbo",
-    "provider": {
-      "CCE": "cce"
-    },
+    "provider": "cce",
     "country": "DE",
     "manageType": "discrete"
   }
@@ -89,4 +87,50 @@ const updateRequest = `
     "country": "AL",
     "city": "AL"
   }
+}`
+
+const accessInfoResponse = `
+[
+  {
+    "apiVersion": "apps/v1",
+    "kind": "Deployment",
+    "metadata": {
+      "name": "proxy-agent",
+      "namespace": "kube-system"
+    }
+  },
+  {
+    "apiVersion": "v1",
+    "kind": "Secret",
+    "metadata": {
+      "name": "proxy-agent-cert",
+      "namespace": "kube-system"
+    }
+  }
+]`
+
+const listManagedResponse = `
+[
+  {
+    "kind": "Cluster",
+    "apiVersion": "v1",
+    "metadata": {
+      "name": "cce-unimported",
+      "uid": "57ef11e7-7d72-11ee-a590-0255ac100b05"
+    },
+    "spec": {
+      "provider": "tcloud",
+      "type": "cce",
+      "category": "self"
+    },
+    "status": {
+      "kubernetesVersion": "v1.27",
+      "phase": "Available"
+    }
+  }
+]`
+
+const listVersionsResponse = `
+{
+  "versions": ["v1.23", "v1.25", "v1.27"]
 }`

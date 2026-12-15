@@ -2,6 +2,7 @@ package v1
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/opentelekomcloud/gophertelekomcloud/acceptance/clients"
@@ -17,6 +18,24 @@ func TestUCSClusterList(t *testing.T) {
 	list, err := clusters.List(client, clusters.ListOpts{})
 	th.AssertNoErr(t, err)
 	t.Logf("found %d UCS clusters", list.Total)
+
+	versions, err := clusters.ListVersions(client)
+	th.AssertNoErr(t, err)
+	th.AssertEquals(t, true, len(versions) > 0)
+	t.Logf("supported UCS cluster versions: %v", versions)
+}
+
+// TestUCSManagedClusterList queries CCE clusters via UCS IAM service agency.
+func TestUCSManagedClusterList(t *testing.T) {
+	client, err := clients.NewUCSV1Client()
+	th.AssertNoErr(t, err)
+
+	managed, err := clusters.ListManaged(client, clusters.ListManagedOpts{})
+	if err != nil && strings.Contains(err.Error(), "UCS.01010005") {
+		t.Skip("UCS IAM service agency is not initialized for this account")
+	}
+	th.AssertNoErr(t, err)
+	t.Logf("found %d CCE managed clusters", len(managed))
 }
 
 // TestUCSClusterLifecycle registers, queries and deregisters an attached cluster.
@@ -48,7 +67,7 @@ func TestUCSClusterLifecycle(t *testing.T) {
 		Spec: clusters.CreateSpec{
 			Category:   "attachedcluster",
 			Type:       "privatek8s",
-			Provider:   map[string]string{"PRIVATEK8S": "privatek8s"},
+			Provider:   "privatek8s",
 			Country:    country,
 			City:       city,
 			ManageType: "discrete",

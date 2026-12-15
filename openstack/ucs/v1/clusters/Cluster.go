@@ -46,7 +46,6 @@ type OwnerReference struct {
 }
 
 // ClusterSpec is the detailed cluster description (Table 7).
-// Note: in the response, provider is a plain string (unlike the map used in the request).
 type ClusterSpec struct {
 	SyncMode                    string                `json:"syncMode"`
 	ClusterGroupID              string                `json:"clusterGroupID"`
