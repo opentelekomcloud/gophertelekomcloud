@@ -1,9 +1,21 @@
 package agency
 
 import (
+	"strconv"
+
 	golangsdk "github.com/opentelekomcloud/gophertelekomcloud"
 	"github.com/opentelekomcloud/gophertelekomcloud/pagination"
 )
+
+// normalizeDuration converts a numeric duration string (e.g. "20") to an int
+// so the API receives it as a number of hours; named values ("FOREVER",
+// "ONEDAY") are passed through unchanged.
+func normalizeDuration(duration string) interface{} {
+	if hours, err := strconv.Atoi(duration); err == nil {
+		return hours
+	}
+	return duration
+}
 
 type CreateOpts struct {
 	Name            string `json:"name" required:"true"`
@@ -18,7 +30,14 @@ type CreateOptsBuilder interface {
 }
 
 func (opts CreateOpts) ToAgencyCreateMap() (map[string]interface{}, error) {
-	return golangsdk.BuildRequestBody(opts, "agency")
+	b, err := golangsdk.BuildRequestBody(opts, "agency")
+	if err != nil {
+		return nil, err
+	}
+	if opts.Duration != "" {
+		b["agency"].(map[string]interface{})["duration"] = normalizeDuration(opts.Duration)
+	}
+	return b, nil
 }
 
 func Create(c *golangsdk.ServiceClient, opts CreateOptsBuilder) (r CreateResult) {
@@ -43,7 +62,14 @@ type UpdateOptsBuilder interface {
 }
 
 func (opts UpdateOpts) ToAgencyUpdateMap() (map[string]interface{}, error) {
-	return golangsdk.BuildRequestBody(opts, "agency")
+	b, err := golangsdk.BuildRequestBody(opts, "agency")
+	if err != nil {
+		return nil, err
+	}
+	if opts.Duration != "" {
+		b["agency"].(map[string]interface{})["duration"] = normalizeDuration(opts.Duration)
+	}
+	return b, nil
 }
 
 func Update(c *golangsdk.ServiceClient, id string, opts UpdateOptsBuilder) (r UpdateResult) {

@@ -40,27 +40,39 @@ func TestAgencyLifecycle(t *testing.T) {
 	}
 	createdAgency, err := agency.Create(client, createOpts).Extract()
 	th.AssertNoErr(t, err)
-	th.AssertEquals(t, delegatedDomain, createdAgency.DelegatedDomainID)
-	th.AssertEquals(t, "ONEDAY", createdAgency.Duration)
 	t.Cleanup(func() {
 		th.AssertNoErr(t, agency.Delete(client, createdAgency.ID).ExtractErr())
 	})
+	th.AssertEquals(t, "ONEDAY", createdAgency.Duration)
 
 	getAgency, err := agency.Get(client, createdAgency.ID).Extract()
 	th.AssertNoErr(t, err)
 	th.AssertEquals(t, agencyName, getAgency.Name)
-	th.AssertEquals(t, delegatedDomain, getAgency.DelegatedDomainID)
+	th.AssertEquals(t, delegatedDomain, getAgency.DelegatedDomainName)
 	th.AssertEquals(t, "Test Agency", getAgency.Description)
+	th.AssertEquals(t, "ONEDAY", getAgency.Duration)
 
 	updateOpts := agency.UpdateOpts{
 		Description: "Test Agency by Gopher",
-		Duration:    "2",
+		Duration:    "90",
 	}
 	updatedAgency, err := agency.Update(client, createdAgency.ID, updateOpts).Extract()
 	th.AssertNoErr(t, err)
 	th.AssertEquals(t, "Test Agency by Gopher", updatedAgency.Description)
-	th.AssertEquals(t, "2", updatedAgency.Duration)
+	th.AssertEquals(t, "90", updatedAgency.Duration)
 
+	getUpdatedAgency, err := agency.Get(client, createdAgency.ID).Extract()
+	th.AssertNoErr(t, err)
+	th.AssertEquals(t, "90", getUpdatedAgency.Duration)
+
+	_, err = agency.Update(client, createdAgency.ID, agency.UpdateOpts{
+		Duration: "FOREVER",
+	}).Extract()
+	th.AssertNoErr(t, err)
+
+	getUpdatedAgency, err = agency.Get(client, createdAgency.ID).Extract()
+	th.AssertNoErr(t, err)
+	th.AssertEquals(t, "FOREVER", getUpdatedAgency.Duration)
 }
 
 func TestTemporaryCredential(t *testing.T) {
