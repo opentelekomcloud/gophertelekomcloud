@@ -7,6 +7,9 @@ import (
 	golangsdk "github.com/opentelekomcloud/gophertelekomcloud"
 	"github.com/opentelekomcloud/gophertelekomcloud/acceptance/clients"
 	"github.com/opentelekomcloud/gophertelekomcloud/acceptance/tools"
+	"github.com/opentelekomcloud/gophertelekomcloud/openstack/compute/v2/flavors"
+	"github.com/opentelekomcloud/gophertelekomcloud/openstack/compute/v2/servers"
+	"github.com/opentelekomcloud/gophertelekomcloud/openstack/ims/v2/images"
 	"github.com/opentelekomcloud/gophertelekomcloud/openstack/networking/v2/ports"
 	"github.com/opentelekomcloud/gophertelekomcloud/openstack/vpc/v1/subnets"
 	"github.com/opentelekomcloud/gophertelekomcloud/openstack/vpc/v1/vpcs"
@@ -14,11 +17,9 @@ import (
 	th "github.com/opentelekomcloud/gophertelekomcloud/testhelper"
 )
 
-func interfaceFixture(t *testing.T) (parentID, virSubnetID string) {
+func interfaceSubnet(t *testing.T) (networkID, virSubnetID string) {
 	t.Helper()
 	client, err := clients.NewVPCV1Client()
-	th.AssertNoErr(t, err)
-	network, err := clients.NewNetworkV2Client()
 	th.AssertNoErr(t, err)
 
 	name := tools.RandomString("sni-acc-", 8)
@@ -44,7 +45,6 @@ func interfaceFixture(t *testing.T) (parentID, virSubnetID string) {
 			return false, err
 		}))
 	})
-	var networkID string
 	th.AssertNoErr(t, golangsdk.WaitFor(600, func() (bool, error) {
 		current, err := subnets.Get(client, subnet.ID)
 		if err != nil {
@@ -57,20 +57,67 @@ func interfaceFixture(t *testing.T) (parentID, virSubnetID string) {
 		return current.Status == "ACTIVE", nil
 	}))
 	th.AssertNotEquals(t, "", networkID)
+	return networkID, subnet.ID
+}
 
-	port, err := ports.Create(network, ports.CreateOpts{NetworkID: networkID, Name: name}).Extract()
+func dryRunInterfaceFixture(t *testing.T) (parentID, virSubnetID string) {
+	t.Helper()
+	network, err := clients.NewNetworkV2Client()
+	th.AssertNoErr(t, err)
+	networkID, subnetID := interfaceSubnet(t)
+	port, err := ports.Create(network, ports.CreateOpts{NetworkID: networkID, Name: tools.RandomString("sni-acc-", 8)}).Extract()
 	th.AssertNoErr(t, err)
 	th.AssertNotEquals(t, "", port.ID)
 	t.Cleanup(func() {
 		th.AssertNoErr(t, ports.Delete(network, port.ID).ExtractErr())
 	})
-	return port.ID, subnet.ID
+	return port.ID, subnetID
+}
+
+func interfaceFixture(t *testing.T) (parentID, virSubnetID string) {
+	t.Helper()
+	compute, err := clients.NewComputeV2Client()
+	th.AssertNoErr(t, err)
+	ims, err := clients.NewIMSV2Client()
+	th.AssertNoErr(t, err)
+	flavorID, err := flavors.IDFromName(compute, "s7n.large.2")
+	th.AssertNoErr(t, err)
+	image, err := images.ListImages(ims, images.ListImagesOpts{
+		Name: "Standard_Debian_11_latest", Visibility: "public", Status: "active",
+	})
+	th.AssertNoErr(t, err)
+	th.AssertEquals(t, 1, len(image))
+
+	networkID, subnetID := interfaceSubnet(t)
+	server, err := servers.Create(compute, servers.CreateOpts{
+		Name: tools.RandomString("sni-acc-", 8), ImageRef: image[0].Id, FlavorRef: flavorID,
+		Networks: []servers.Network{{UUID: networkID}},
+	}).Extract()
+	th.AssertNoErr(t, err)
+	th.AssertNotEquals(t, "", server.ID)
+	t.Cleanup(func() {
+		th.AssertNoErr(t, servers.Delete(compute, server.ID).ExtractErr())
+		th.AssertNoErr(t, golangsdk.WaitFor(1200, func() (bool, error) {
+			_, err := servers.Get(compute, server.ID).Extract()
+			if _, missing := err.(golangsdk.ErrDefault404); missing {
+				return true, nil
+			}
+			return false, err
+		}))
+	})
+	th.AssertNoErr(t, servers.WaitForStatus(compute, server.ID, "ACTIVE", 1200))
+	nics, err := servers.GetNICs(compute, server.ID).Extract()
+	th.AssertNoErr(t, err)
+	th.AssertEquals(t, 1, len(nics))
+	th.AssertEquals(t, networkID, nics[0].NetID)
+	th.AssertNotEquals(t, "", nics[0].PortID)
+	return nics[0].PortID, subnetID
 }
 
 func TestVPCSubNetworkInterfaceBatchCreateDryRun(t *testing.T) {
 	client, err := clients.NewVPCV3Client()
 	th.AssertNoErr(t, err)
-	parent, subnet := interfaceFixture(t)
+	parent, subnet := dryRunInterfaceFixture(t)
 	_, err = sni.BatchCreate(client, sni.BatchCreateOpts{DryRun: true, Count: 2, SubNetworkInterface: sni.BatchCreateOptions{ParentID: parent, VirSubnetID: subnet}})
 	th.AssertNoErr(t, err)
 }
@@ -167,7 +214,7 @@ func TestVPCSubNetworkInterfaceLifecycle(t *testing.T) {
 func TestVPCSubNetworkInterfaceCreateDryRun(t *testing.T) {
 	client, err := clients.NewVPCV3Client()
 	th.AssertNoErr(t, err)
-	parent, subnet := interfaceFixture(t)
+	parent, subnet := dryRunInterfaceFixture(t)
 	_, err = sni.Create(client, sni.CreateOpts{DryRun: true, SubNetworkInterface: sni.CreateOptions{ParentID: parent, VirSubnetID: subnet}})
 	th.AssertNoErr(t, err)
 }
