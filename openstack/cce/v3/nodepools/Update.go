@@ -29,11 +29,14 @@ type UpdateSpec struct {
 	InitialNodeCount int `json:"initialNodeCount" required:"true"`
 	// Auto scaling parameters
 	Autoscaling UpdateAutoscalingSpec `json:"autoscaling,omitempty"`
+	// Extended scaling groups. A nil value keeps the current configuration; an
+	// explicitly provided empty slice removes all extended scaling groups.
+	ExtensionScaleGroups *[]ExtensionScaleGroup `json:"extensionScaleGroups,omitempty"`
 }
 
 type UpdateAutoscalingSpec struct {
 	// Whether to enable auto scaling
-	Enable bool `json:"enable,omitempty"`
+	Enable bool `json:"enable"`
 	// Minimum number of nodes allowed if auto scaling is enabled
 	MinNodeCount int `json:"minNodeCount,omitempty"`
 	// This value must be greater than or equal to the value of minNodeCount

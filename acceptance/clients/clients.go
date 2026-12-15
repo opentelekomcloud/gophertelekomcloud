@@ -12,6 +12,7 @@ import (
 
 	golangsdk "github.com/opentelekomcloud/gophertelekomcloud"
 	"github.com/opentelekomcloud/gophertelekomcloud/openstack"
+	"github.com/opentelekomcloud/gophertelekomcloud/openstack/gpfs"
 	"github.com/opentelekomcloud/gophertelekomcloud/openstack/identity/v3/credentials"
 	"github.com/opentelekomcloud/gophertelekomcloud/openstack/obs"
 )
@@ -19,6 +20,34 @@ import (
 const envPrefix = "OS_"
 
 var EnvOS = openstack.NewEnv(envPrefix)
+
+// NewAOMV1Client returns a *ServiceClient for making calls
+// to the OpenStack AOM v1 API. An error will be returned
+// if authentication or client creation was not possible.
+func NewAOMV1Client() (*golangsdk.ServiceClient, error) {
+	cc, err := CloudAndClient()
+	if err != nil {
+		return nil, err
+	}
+
+	return openstack.NewAOMV1(cc.ProviderClient, golangsdk.EndpointOpts{
+		Region: cc.RegionName,
+	})
+}
+
+// NewAOMV2Client returns a *ServiceClient for making calls
+// to the OpenStack AOM v2 API. An error will be returned
+// if authentication or client creation was not possible.
+func NewAOMV2Client() (*golangsdk.ServiceClient, error) {
+	cc, err := CloudAndClient()
+	if err != nil {
+		return nil, err
+	}
+
+	return openstack.NewAOMV2(cc.ProviderClient, golangsdk.EndpointOpts{
+		Region: cc.RegionName,
+	})
+}
 
 // NewAutoscalingV1Client returns authenticated AutoScaling v1 client
 func NewAutoscalingV1Client() (*golangsdk.ServiceClient, error) {
@@ -443,6 +472,31 @@ func NewNetworkV1Client() (*golangsdk.ServiceClient, error) {
 	})
 }
 
+func NewVPCV1Client() (*golangsdk.ServiceClient, error) {
+	cc, err := CloudAndClient()
+	if err != nil {
+		return nil, err
+	}
+
+	return openstack.NewVpcV1(cc.ProviderClient, golangsdk.EndpointOpts{
+		Region: cc.RegionName,
+	})
+}
+
+// NewVPCV2Client returns a *ServiceClient for making calls to the v2.0 VPC
+// API (used e.g. by the shared bandwidth API). An error will be returned if
+// authentication or client creation was not possible.
+func NewVPCV2Client() (*golangsdk.ServiceClient, error) {
+	cc, err := CloudAndClient()
+	if err != nil {
+		return nil, err
+	}
+
+	return openstack.NewVpcV2(cc.ProviderClient, golangsdk.EndpointOpts{
+		Region: cc.RegionName,
+	})
+}
+
 func NewVPCEndpointV1Client() (*golangsdk.ServiceClient, error) {
 	cc, err := CloudAndClient()
 	if err != nil {
@@ -584,6 +638,29 @@ func NewOBSClient() (*obs.ObsClient, error) {
 	return obs.New(
 		opts.AccessKey, opts.SecretKey, client.Endpoint,
 		obs.WithSecurityToken(opts.SecurityToken), obs.WithSignature(obs.SignatureObs),
+	)
+}
+
+func NewGPFSClient() (*gpfs.Client, error) {
+	cc, err := CloudAndClient()
+	if err != nil {
+		return nil, err
+	}
+
+	if err := setupTemporaryAKSK(cc); err != nil {
+		return nil, fmt.Errorf("failed to construct GPFS client without AK/SK: %w", err)
+	}
+
+	client, err := openstack.NewSFSV3(cc.ProviderClient, golangsdk.EndpointOpts{
+		Region: cc.RegionName,
+	})
+	if err != nil {
+		return nil, err
+	}
+	opts := cc.AKSKAuthOptions
+	return gpfs.New(
+		opts.AccessKey, opts.SecretKey, client.Endpoint,
+		gpfs.WithSecurityToken(opts.SecurityToken),
 	)
 }
 

@@ -546,6 +546,12 @@ func NewSharedFileSystemTurboV1(client *golangsdk.ProviderClient, eo golangsdk.E
 	return initClientOpts(client, eo, "sfsturbo")
 }
 
+// NewSFSv3 creates a ServiceClient that may be used to access the SFSv3 Service.
+func NewSFSV3(client *golangsdk.ProviderClient, eo golangsdk.EndpointOpts) (*golangsdk.ServiceClient, error) {
+	sc, err := initClientOpts(client, eo, "sfs3")
+	return sc, err
+}
+
 // NewOrchestrationV1 creates a ServiceClient that may be used to access the v1
 // orchestration service.
 func NewOrchestrationV1(client *golangsdk.ProviderClient, eo golangsdk.EndpointOpts) (*golangsdk.ServiceClient, error) {
@@ -684,6 +690,16 @@ func NewNetworkV1(client *golangsdk.ProviderClient, eo golangsdk.EndpointOpts) (
 	return sc, err
 }
 
+// NewVpcV1 creates a ServiceClient that may be used with the v1 VPC service.
+func NewVpcV1(client *golangsdk.ProviderClient, eo golangsdk.EndpointOpts) (*golangsdk.ServiceClient, error) {
+	sc, err := initClientOpts(client, eo, "vpc")
+	if err != nil {
+		return nil, err
+	}
+	sc.ResourceBase = strings.TrimSuffix(sc.Endpoint, client.ProjectID+"/")
+	return sc, nil
+}
+
 // NewVpcEpV1 creates a ServiceClient that may be used with the v1 VPC Endpoint service
 func NewVpcEpV1(client *golangsdk.ProviderClient, eo golangsdk.EndpointOpts) (*golangsdk.ServiceClient, error) {
 	sc, err := initClientOpts(client, eo, "vpcep")
@@ -691,6 +707,18 @@ func NewVpcEpV1(client *golangsdk.ProviderClient, eo golangsdk.EndpointOpts) (*g
 		return nil, err
 	}
 	return sc, err
+}
+
+// NewVpcV2 creates a ServiceClient that may be used with the v2.0 VPC
+// service (used e.g. by the shared bandwidth API).
+func NewVpcV2(client *golangsdk.ProviderClient, eo golangsdk.EndpointOpts) (*golangsdk.ServiceClient, error) {
+	sc, err := initClientOpts(client, eo, "vpc")
+	if err != nil {
+		return nil, err
+	}
+	sc.Endpoint = strings.Replace(sc.Endpoint, "v1", "v2.0", 1)
+	sc.ResourceBase = strings.TrimSuffix(sc.Endpoint, client.ProjectID+"/")
+	return sc, nil
 }
 
 // NewVpcV3 creates a ServiceClient that may be used with the v3 VPC service
@@ -722,6 +750,16 @@ func NewMapReduceV1(client *golangsdk.ProviderClient, eo golangsdk.EndpointOpts)
 	}
 	sc.ResourceBase = sc.Endpoint + client.ProjectID + "/"
 	return sc, err
+}
+
+// NewAOMV1 creates a ServiceClient that may be used to access the v1 Application Operations Management.
+func NewAOMV1(client *golangsdk.ProviderClient, eo golangsdk.EndpointOpts) (*golangsdk.ServiceClient, error) {
+	return initClientOpts(client, eo, "aomv1")
+}
+
+// NewAOMV2 creates a ServiceClient that may be used to access the v2 Application Operations Management.
+func NewAOMV2(client *golangsdk.ProviderClient, eo golangsdk.EndpointOpts) (*golangsdk.ServiceClient, error) {
+	return initClientOpts(client, eo, "aomv2")
 }
 
 // NewAntiDDoSV1 creates a ServiceClient that may be used with the v1 Anti DDoS Service

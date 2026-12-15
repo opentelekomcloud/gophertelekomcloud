@@ -22,21 +22,24 @@ func TestEVSv2List(t *testing.T) {
 		VolumeType: "SSD",
 	}
 
-	resp, err := volumes.Create(client, createOpts).Extract()
+	resp, err := volumes.Create(client, createOpts)
 	th.AssertNoErr(t, err)
 
 	err = waitForEvsAvailable(client, 100, resp.ID)
 	th.AssertNoErr(t, err)
 
 	t.Cleanup(func() {
-		err = volumes.Delete(client, resp.ID, volumes.DeleteOpts{}).ExtractErr()
+		err = volumes.Delete(client, resp.ID, volumes.DeleteOpts{})
 		th.AssertNoErr(t, err)
 	})
 
 	list, err := cloudvolumes.List(client, cloudvolumes.ListOpts{
-		ID: resp.ID,
+		ID:                  resp.ID,
+		EnterpriseProjectID: "all_granted_eps",
 	})
 	th.AssertNoErr(t, err)
+	th.AssertEquals(t, 1, len(list))
+	th.AssertEquals(t, resp.ID, list[0].ID)
 	tools.PrintResource(t, list)
 }
 
@@ -51,11 +54,11 @@ func TestEVSv2SnapshotWorkflow(t *testing.T) {
 		VolumeType: "SSD",
 	}
 
-	volume, err := volumes.Create(client, createVolumeOpts).Extract()
+	volume, err := volumes.Create(client, createVolumeOpts)
 	th.AssertNoErr(t, err)
 
 	t.Cleanup(func() {
-		err = volumes.Delete(client, volume.ID, volumes.DeleteOpts{}).ExtractErr()
+		err = volumes.Delete(client, volume.ID, volumes.DeleteOpts{})
 		th.AssertNoErr(t, err)
 	})
 
@@ -97,10 +100,15 @@ func TestEVSv2SnapshotWorkflow(t *testing.T) {
 	list, err := snapshots.List(client, snapshots.ListOpts{
 		ID:       snapshot.ID,
 		VolumeID: volume.ID,
+		Limit:    1,
+		Offset:   0,
 	})
 	th.AssertNoErr(t, err)
 	th.AssertEquals(t, len(list.Snapshots), 1)
 	th.AssertEquals(t, list.Snapshots[0].ID, snapshot.ID)
+	if list.Count < len(list.Snapshots) {
+		t.Fatalf("snapshot count %d is smaller than the returned page size %d", list.Count, len(list.Snapshots))
+	}
 
 	rollback, err := snapshots.Rollback(client, snapshot.ID, snapshots.RollbackOpts{
 		VolumeID: volume.ID,
@@ -115,7 +123,7 @@ func TestEVSv2SnapshotWorkflow(t *testing.T) {
 
 func waitForEvsAvailable(client *golangsdk.ServiceClient, secs int, volId string) error {
 	return golangsdk.WaitFor(secs, func() (bool, error) {
-		vol, err := volumes.Get(client, volId).Extract()
+		vol, err := volumes.Get(client, volId)
 		if err != nil {
 			return false, err
 		}

@@ -6,6 +6,7 @@ import (
 	golangsdk "github.com/opentelekomcloud/gophertelekomcloud"
 	"github.com/opentelekomcloud/gophertelekomcloud/acceptance/clients"
 	"github.com/opentelekomcloud/gophertelekomcloud/acceptance/tools"
+	"github.com/opentelekomcloud/gophertelekomcloud/openstack/common/tags"
 	"github.com/opentelekomcloud/gophertelekomcloud/openstack/rms/compliance"
 	th "github.com/opentelekomcloud/gophertelekomcloud/testhelper"
 )
@@ -135,8 +136,9 @@ func TestComplianceLifecycle(t *testing.T) {
 	retrievedRule, err := compliance.GetRule(client, client.DomainID, rule.ID)
 	th.AssertNoErr(t, err)
 	th.AssertEquals(t, rule.ID, retrievedRule.ID)
+	th.AssertDeepEquals(t, map[string]string{"muh": "kuh", "foo": "bar"}, tagsToMap(retrievedRule.Tags))
 
-	// Test UpdateRule
+	// Test UpdateRule: PUT replaces the whole tag list
 	updateOpts := compliance.UpdateRuleOpts{
 		DomainId:             client.DomainID,
 		PolicyAssignmentId:   rule.ID,
@@ -148,13 +150,24 @@ func TestComplianceLifecycle(t *testing.T) {
 				Value: []string{"second"},
 			},
 		},
+		Tags: &[]tags.ResourceTag{
+			{Key: "muh", Value: "kuh-new"},
+			{Key: "baz", Value: "qux"},
+		},
 	}
 
-	updatedRule, err := compliance.UpdateRule(client, updateOpts)
-	th.AssertNoErr(t, err)
+	updatedRule := updateRule(t, client, updateOpts, map[string]string{"muh": "kuh-new", "baz": "qux"})
 	th.AssertEquals(t, ruleName+"-new", updatedRule.Name)
 
-	th.AssertNoErr(t, waitForRuleAvailable(client, 20, client.DomainID, rule.ID))
+	// Test UpdateRule with empty tags removes them
+	updateOpts.Tags = &[]tags.ResourceTag{}
+	updateRule(t, client, updateOpts, map[string]string{})
+
+	// Test UpdateRule without tags removes them too: PUT replaces the whole rule
+	updateOpts.Tags = &[]tags.ResourceTag{{Key: "muh", Value: "kuh"}}
+	updateRule(t, client, updateOpts, map[string]string{"muh": "kuh"})
+	updateOpts.Tags = nil
+	updateRule(t, client, updateOpts, map[string]string{})
 
 	// Test DisableRule
 	err = compliance.DisableRule(client, client.DomainID, rule.ID)
@@ -217,11 +230,16 @@ func createRule(t *testing.T, client *golangsdk.ServiceClient, name string) *com
 				Value: []string{"first"},
 			},
 		},
+		Tags: []tags.ResourceTag{
+			{Key: "muh", Value: "kuh"},
+			{Key: "foo", Value: "bar"},
+		},
 	}
 
 	rule, err := compliance.AddRule(client, addOpts)
 	th.AssertNoErr(t, err)
 	th.AssertEquals(t, name, rule.Name)
+	th.AssertDeepEquals(t, map[string]string{"muh": "kuh", "foo": "bar"}, tagsToMap(rule.Tags))
 
 	t.Cleanup(func() {
 		th.AssertNoErr(t, compliance.DisableRule(client, client.DomainID, rule.ID))
@@ -229,6 +247,25 @@ func createRule(t *testing.T, client *golangsdk.ServiceClient, name string) *com
 	})
 
 	return rule
+}
+
+func updateRule(t *testing.T, client *golangsdk.ServiceClient, opts compliance.UpdateRuleOpts, expectedTags map[string]string) *compliance.PolicyRule {
+	updated, err := compliance.UpdateRule(client, opts)
+	th.AssertNoErr(t, err)
+	th.AssertNoErr(t, waitForRuleAvailable(client, 20, client.DomainID, opts.PolicyAssignmentId))
+
+	rule, err := compliance.GetRule(client, client.DomainID, opts.PolicyAssignmentId)
+	th.AssertNoErr(t, err)
+	th.AssertDeepEquals(t, expectedTags, tagsToMap(rule.Tags))
+	return updated
+}
+
+func tagsToMap(list []tags.ResourceTag) map[string]string {
+	m := make(map[string]string, len(list))
+	for _, tag := range list {
+		m[tag.Key] = tag.Value
+	}
+	return m
 }
 
 func waitForRuleAvailable(client *golangsdk.ServiceClient, secs int, domainId, id string) error {
