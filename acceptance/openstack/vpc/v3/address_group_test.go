@@ -3,11 +3,43 @@ package v3
 import (
 	"testing"
 
+	golangsdk "github.com/opentelekomcloud/gophertelekomcloud"
 	"github.com/opentelekomcloud/gophertelekomcloud/acceptance/clients"
 	"github.com/opentelekomcloud/gophertelekomcloud/acceptance/tools"
 	"github.com/opentelekomcloud/gophertelekomcloud/openstack/vpc/v3/addressgroup"
 	th "github.com/opentelekomcloud/gophertelekomcloud/testhelper"
 )
+
+func TestVPCAddressGroupV3ForceDelete(t *testing.T) {
+	client, err := clients.NewVPCV3Client()
+	th.AssertNoErr(t, err)
+
+	group, err := addressgroup.Create(client, addressgroup.CreateOpts{
+		AddressGroup: addressgroup.AddressGroupOptions{
+			Name:      tools.RandomString("address-grp-force-", 8),
+			IpVersion: 4,
+			IpSet:     []string{"192.168.10.10"},
+		},
+	})
+	th.AssertNoErr(t, err)
+	th.AssertNotEquals(t, "", group.ID)
+	deleted := false
+	t.Cleanup(func() {
+		if !deleted {
+			err := addressgroup.Delete(client, group.ID)
+			if _, missing := err.(golangsdk.ErrDefault404); !missing {
+				th.AssertNoErr(t, err)
+			}
+		}
+	})
+
+	th.AssertNoErr(t, addressgroup.ForceDelete(client, group.ID))
+	_, err = addressgroup.Get(client, group.ID)
+	if _, ok := err.(golangsdk.ErrDefault404); !ok {
+		t.Fatalf("expected HTTP 404 after force deletion, got %v", err)
+	}
+	deleted = true
+}
 
 func TestVPCAddressGroupV3Lifecycle(t *testing.T) {
 	client, err := clients.NewVPCV3Client()
