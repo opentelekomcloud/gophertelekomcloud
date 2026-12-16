@@ -92,7 +92,7 @@ func interfaceFixture(t *testing.T) (parentID, virSubnetID string) {
 	flavorID, err := flavors.IDFromName(compute, flavorName)
 	th.AssertNoErr(t, err)
 	imageOpts := images.ListImagesOpts{
-		Name: "Standard_Debian_11_latest", Visibility: "public", Status: "active",
+		Name: "Standard_Debian_12_amd64_bios_latest", Visibility: "public", Status: "active",
 	}
 	t.Logf("Resolved flavor ID %s; querying IMS: name=%q visibility=%q status=%q", flavorID, imageOpts.Name, imageOpts.Visibility, imageOpts.Status)
 	image, err := images.ListImages(ims, imageOpts)
