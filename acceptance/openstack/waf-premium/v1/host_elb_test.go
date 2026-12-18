@@ -53,7 +53,9 @@ func testWafELBHostWorkflow(t *testing.T, dedicated bool) {
 	th.AssertNoErr(t, err)
 	elbClient, err := clients.NewElbV3Client()
 	th.AssertNoErr(t, err)
-	l7Flavors, err := flavors.List(elbClient, flavors.ListOpts{Type: []string{"L7"}})
+	flavorsList, err := flavors.List(elbClient, flavors.ListOpts{Type: []string{"L7"}}).AllPages()
+	th.AssertNoErr(t, err)
+	l7Flavors, err := flavors.ExtractFlavors(flavorsList)
 	th.AssertNoErr(t, err)
 	if len(l7Flavors) == 0 {
 		t.Fatal("no L7 ELB flavors available in the test region")
