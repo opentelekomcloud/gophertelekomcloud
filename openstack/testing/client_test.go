@@ -14,6 +14,27 @@ import (
 
 const ID = "0123456789"
 
+func TestNewUCSV1Endpoint(t *testing.T) {
+	provider := &golangsdk.ProviderClient{
+		IdentityEndpoint: "https://iam.eu-de.otc.t-systems.com/v3/",
+	}
+
+	for _, tt := range []struct {
+		name     string
+		region   string
+		endpoint string
+	}{
+		{"default region", "", "https://ucs.eu-nl.otc.t-systems.com/v1/clusters"},
+		{"explicit region", "eu-de", "https://ucs.eu-de.otc.t-systems.com/v1/clusters"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			client, err := openstack.NewUCSV1(provider, golangsdk.EndpointOpts{Region: tt.region})
+			th.AssertNoErr(t, err)
+			th.AssertEquals(t, tt.endpoint, client.ServiceURL("clusters"))
+		})
+	}
+}
+
 func TestAuthenticatedClientV3(t *testing.T) {
 	th.SetupHTTP()
 	defer th.TeardownHTTP()

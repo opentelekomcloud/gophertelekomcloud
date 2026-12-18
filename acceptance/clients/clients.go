@@ -87,6 +87,33 @@ func NewASMV1Client() (*golangsdk.ServiceClient, error) {
 	})
 }
 
+// NewUCSV1Client returns a *ServiceClient for making calls
+// to the OpenStack UCS v1 API. An error will be returned
+// if authentication or client creation was not possible.
+// UCS is a global service requiring domain-scoped authentication;
+// its endpoint region can be overridden via OS_UCS_REGION.
+func NewUCSV1Client() (*golangsdk.ServiceClient, error) {
+	cloud, err := EnvOS.Cloud()
+	if err != nil {
+		return nil, err
+	}
+	cloud, err = copyCloud(cloud)
+	if err != nil {
+		return nil, err
+	}
+	cloud.AuthInfo.ProjectID = ""
+	cloud.AuthInfo.ProjectName = ""
+
+	client, err := openstack.AuthenticatedClientFromCloud(cloud)
+	if err != nil {
+		return nil, err
+	}
+
+	return openstack.NewUCSV1(client, golangsdk.EndpointOpts{
+		Region: EnvOS.GetEnv("UCS_REGION"),
+	})
+}
+
 // NewBlockStorageV1Client returns a *ServiceClient for making calls
 // to the OpenStack Block Storage v1 API. An error will be returned
 // if authentication or client creation was not possible.
