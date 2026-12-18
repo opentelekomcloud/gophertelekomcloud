@@ -72,6 +72,7 @@ type Host struct {
 	BlockPage *BlockPageResponse `json:"block_page"`
 	// Extended attribute
 	Extend *ExtendResponse `json:"extend"`
+	// Not described in the reviewed OTC documentation; retained for compatibility.
 	// WAF mode. The value is premium, indicating
 	// the dedicated WAF engine
 	WafType string `json:"waf_type"`
@@ -85,6 +86,12 @@ type Host struct {
 	TimeoutConfig *TimeoutConfigObject `json:"timeout_config"`
 	// Description
 	Description string `json:"description"`
+	// ELB access-mode configuration, also returned by List and Update.
+	LoadbalancerId string   `json:"loadbalancer_id"`
+	ListenerId     string   `json:"listener_id"`
+	ProtocolPort   int      `json:"protocol_port"`
+	Mode           string   `json:"mode"`
+	PoolIds        []string `json:"pool_ids"`
 }
 
 type TrafficMarkObject struct {
