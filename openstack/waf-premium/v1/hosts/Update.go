@@ -76,7 +76,24 @@ func Update(client *golangsdk.ServiceClient, id string, opts UpdateOpts) (*Host,
 		return nil, err
 	}
 
-	// PUT /v1/{project_id}/premium-waf/host
+	return updateHost(client, id, b)
+}
+
+type UpdateMetadataOpts struct {
+	WebTag      string `json:"web_tag"`
+	Description string `json:"description"`
+}
+
+// UpdateMetadata replaces the website name and description without changing protection settings.
+func UpdateMetadata(client *golangsdk.ServiceClient, id string, opts UpdateMetadataOpts) (*Host, error) {
+	b, err := build.RequestBody(opts, "")
+	if err != nil {
+		return nil, err
+	}
+	return updateHost(client, id, b)
+}
+
+func updateHost(client *golangsdk.ServiceClient, id string, b *build.Body) (*Host, error) {
 	raw, err := client.Put(client.ServiceURL("premium-waf", "host", id), b, nil, &golangsdk.RequestOpts{
 		OkCodes:     []int{200},
 		MoreHeaders: map[string]string{"Content-Type": "application/json;charset=utf8"},

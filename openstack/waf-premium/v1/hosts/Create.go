@@ -87,20 +87,6 @@ func Create(client *golangsdk.ServiceClient, opts CreateOpts) (*HostResponse, er
 	if err != nil {
 		return nil, err
 	}
-	if opts.Mode == "elb-shared" {
-		if opts.Server == nil {
-			delete(b, "server")
-		}
-		if opts.CertificateId == "" {
-			delete(b, "certificateid")
-		}
-		if opts.CertificateName == "" {
-			delete(b, "certificatename")
-		}
-		if opts.PolicyId == "" {
-			delete(b, "policyid")
-		}
-	}
 
 	// POST /v1/{project_id}/premium-waf/host
 	raw, err := client.Post(client.ServiceURL("premium-waf", "host"), b,
